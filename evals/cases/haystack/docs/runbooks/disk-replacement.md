@@ -28,5 +28,7 @@ rsnapshot snapshots of `/etc` are only on this disk.
 ## The system disk
 
 Reinstall Ubuntu 24.04 and follow `docs/runbooks/setup.md` up to step 7, which
-mounts the backup disk. Copy back the files you need from the latest rsnapshot
-snapshot of `/etc`, then continue from step 8.
+adds the data and backup disks to `/etc/fstab`, then mount both with
+`sudo mkdir -p /srv /mnt/backup && sudo mount -a`.
+Copy back the files you need from the latest rsnapshot snapshot of `/etc`, then
+continue from step 8.

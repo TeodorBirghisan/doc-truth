@@ -8,17 +8,18 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _tracked_text_files() -> list[Path]:
-    try:
-        listing = subprocess.run(
-            ["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True
-        ).stdout
-    except OSError, subprocess.CalledProcessError:
-        return []
+def _text_files() -> list[Path]:
+    listing = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        capture_output=True,
+        check=False,
+    )
+    if listing.returncode != 0:
+        raise RuntimeError(f"git ls-files failed: {listing.stderr.decode().strip()}")
     paths = []
-    for name in listing.decode().split("\0"):
+    for name in set(listing.stdout.decode().split("\0")):
         path = ROOT / name
-        if not name or path == Path(__file__).resolve() or not path.is_file():
+        if not name or path.is_symlink() or path == Path(__file__).resolve() or not path.is_file():
             continue
         try:
             path.read_text(encoding="utf-8")
@@ -28,13 +29,15 @@ def _tracked_text_files() -> list[Path]:
     return sorted(paths)
 
 
-SCANNED = _tracked_text_files()
+SCANNED = _text_files()
 
 HOSTS = {"homeserver"}
 USERS = {"ops", "root", "admin"}
 TIME_ZONES = {"UTC", "Europe/Berlin", "Africa/Nairobi"}
 ZONE_LABELS = {"UTC", "CET", "CEST", "EAT"}
-EMAIL_DOMAINS = ("example.org", "example.com", "users.noreply.github.com")
+EMAIL_DOMAINS = ("example.org", "example.com")
+URL_HOSTS = {"host", "github.com"}
+URL_USERS = {"user", "default", "git", "x-access-token"}
 TAILNET_RANGE = ipaddress.ip_network("100.64.0.0/10")
 
 _NAME = r"([A-Za-z_][A-Za-z0-9_.-]*)"
@@ -45,22 +48,29 @@ _IANA_ZONE = re.compile(
 )
 _HOME = re.compile(r"(?:/home|/Users)/([A-Za-z0-9_.-]+)")
 _USER = re.compile(
-    rf"""["']?\buser["']?\s*[:=]\s*["']{_NAME}["']|\b(?:User|[A-Z]*_?USER|LOGNAME)={_NAME}"""
+    rf"""["']?\buser["']?\s*[:=]\s*["']{_NAME}["']|\b(?:User|[A-Z0-9_]*USER|LOGNAME)={_NAME}"""
     rf"""|running as user `{_NAME}`""",
 )
 _HOST = re.compile(
     rf"""["']?\bhost(?:name)?["']?\s*[:=]\s*["']{_NAME}["']|(?:report for|from host) `{_NAME}`"""
-    rf"""|^\d{{4}}-\d\d-\d\dT[\d:.]+(?:[+-]\d\d:\d\d|Z) {_NAME} """
-    rf"""|^[A-Z][a-z]{{2}} [ \d]\d \d\d:\d\d:\d\d {_NAME} """,
+    rf"""|^\s*\d{{4}}-\d\d-\d\dT[\d:.]+(?:[+-]\d\d:\d\d|Z) {_NAME} """
+    rf"""|^\s*[A-Z][a-z]{{2}} [ \d]\d \d\d:\d\d:\d\d(?:\.\d+)? {_NAME} """,
     re.MULTILINE,
 )
 _YAML_KEY = re.compile(rf"^\s*(user|host|hostname):\s+{_NAME}\s*$", re.MULTILINE)
-_AT = re.compile(r"(?<![\w.%+:=/-])([A-Za-z_][\w.%+-]*)@([A-Za-z][\w-]{2,}(?:\.[\w-]+)*)")
+_AT = re.compile(r"(?<![\w.%+:=/-])(\w[\w.%+-]*)@([A-Za-z][\w-]{2,}(?:\.[\w-]+)*)")
+_URL_USERINFO = re.compile(
+    r"[a-z][a-z0-9+.-]*://([^/\s'\"`?#:@]+)(?::[^/\s'\"`?#]*)?@([^/:\s'\"`@?#\[\]]+)"
+)
 _ZONE = re.compile(
     r"""["']?\btimezone["']?\s*[:=]\s*["']([^"'\n]+)["']|time zone is (\S+) \("""
-    r"""|\b\d\d:\d\d(?::\d\d)? ([A-Z]{3,5})\b|\bTZ=["']?([A-Za-z][A-Za-z0-9_/+-]*)"""
+    r"""|\b\d\d:\d\d(?::\d\d)? ([A-Z]{3,5})\b|\b[A-Z0-9_]*TZ=["']?([A-Za-z][A-Za-z0-9_/+-]*)"""
 )
 _UNIT_SUFFIXES = (".service", ".timer", ".socket", ".target", ".path", ".mount")
+
+
+def _allowed_domain(host: str) -> bool:
+    return any(host == domain or host.endswith("." + domain) for domain in EMAIL_DOMAINS)
 
 
 def _text(path: Path) -> str:
@@ -109,11 +119,19 @@ def test_only_the_made_up_user_and_host_are_used(path: Path) -> None:
     assert _values(_HOST, text) <= HOSTS, path
     if path.suffix != ".py":
         for key, value in _YAML_KEY.findall(text):
-            assert value in (USERS if key == "user" else HOSTS), path
+            if key == "user":
+                assert value in USERS, path
+            else:
+                label, _, domain = value.rstrip(".").partition(".")
+                assert label in HOSTS and (not domain or _allowed_domain(domain)), path
+    for user, host in _URL_USERINFO.findall(text):
+        host = host.rstrip(".,;:)")
+        assert host in HOSTS | URL_HOSTS or _allowed_domain(host), path
+        assert user in USERS | URL_USERS or user.startswith("{"), path
     for user, host in _AT.findall(text):
         if host.endswith(_UNIT_SUFFIXES):
             continue
         if "." in host:
-            assert host.endswith(EMAIL_DOMAINS) or _id(path) == "CODE_OF_CONDUCT.md", path
+            assert _allowed_domain(host) or _id(path) == "CODE_OF_CONDUCT.md", path
         else:
             assert (user, host) in {(u, h) for u in USERS for h in HOSTS}, path

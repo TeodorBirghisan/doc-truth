@@ -26,7 +26,7 @@ _ALLOWED_NETWORKS = [
         "203.0.113.0/24",
     )
 ]
-_IPV4 = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])")
+_IPV4 = re.compile(r"(?<!\d)(?<!\d\.)(\d{1,3}(?:\.\d{1,3}){3})(?!\.?\d)")
 _URL_HOST = re.compile(r"https?://([^/\s:`'\"]+)")
 
 

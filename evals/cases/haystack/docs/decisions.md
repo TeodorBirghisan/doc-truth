@@ -25,8 +25,9 @@ service is one more thing to keep patched.
 ## 2026-08: rsnapshot for config files
 
 restic covers only `/srv`, so a broken change in `/etc` meant redoing it by hand.
-rsnapshot keeps 6 hourly and 7 daily snapshots of `/etc`. Its hourly run
-only happens between 07:00 and 19:00, so it never overlaps the backup jobs at night.
+rsnapshot keeps 6 hourly and 7 daily snapshots of `/etc`. Its hourly run was
+restricted to 07:00–19:00 on 2026-09-11, and the restriction has held since the
+Salt template fix on 2026-09-30, so it never overlaps the backup jobs at night.
 
 ## 2026-09: Offsite copy to Backblaze B2
 
