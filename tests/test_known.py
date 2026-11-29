@@ -66,17 +66,17 @@ OPERATIONS_LINES = (
     "## 3. What runs automatically",
     "",
     "| every 5 minutes | Nextcloud background jobs | `nextcloud-cron.timer` |",
-    "| hourly, 09:00-21:00 | Timeshift snapshot check | `0 9-21 * * *` |",
+    "| hourly, 07:00-19:00 | rsnapshot hourly snapshot | `0 7-19 * * *` |",
     "",
     "Not set up yet. The plan is to copy the local repository to Backblaze B2.",
     "Until then, losing both disks loses the backups.",
     "",
-    "Unattended upgrades cover security and ESM; other updates are installed by hand.",
+    "Unattended upgrades cover security updates; other updates are installed by hand.",
 )
 APT_LINES = (
     "# Apt",
     "",
-    "Since 2026-08-24 it also installs from `noble-updates`, so regular",
+    "Since 2026-08-19 it also installs from Docker's repository, so Docker",
     "updates arrive by themselves.",
     "",
     "Pinned packages stay on hold.",
@@ -88,8 +88,8 @@ def doc_text(path: str, lines: Sequence[str]) -> DocText:
 
 
 DOCS = (doc_text(OPERATIONS, OPERATIONS_LINES), doc_text(APT, APT_LINES))
-OUTPUT = """0 * * * * root timeshift --check
-@reboot root sleep 10m && timeshift --create --scripted
+OUTPUT = """0 * * * * root rsnapshot hourly
+15 18 * * * root /usr/bin/rsnapshot daily
 0 3 * * * root restic backup /srv
 nextcloud-cron.timer { OnCalendar=*:0/15 ; }
 """
@@ -113,7 +113,7 @@ def probe_result(name: str, *, failure: str | None = None, stdout: str = "") -> 
 
 
 RESULTS = (probe_result("cron-d", stdout=OUTPUT), probe_result("timers", stdout=OUTPUT))
-TIMESHIFT = ProbeQuote(probe="cron-d", quote="0 * * * * root timeshift")
+RSNAPSHOT = ProbeQuote(probe="cron-d", quote="0 * * * * root rsnapshot")
 RESTIC = ProbeQuote(probe="cron-d", quote="0 3 * * * root restic")
 
 
@@ -132,7 +132,7 @@ def finding(
         kind=kind,
         title=title,
         doc=DocQuote(file=file, line=line, end_line=end_line or line, quote=quote),
-        evidence=evidence or ProbeQuote(probe="cron-d", quote="0 * * * * root timeshift"),
+        evidence=evidence or ProbeQuote(probe="cron-d", quote="0 * * * * root rsnapshot"),
         confidence=confidence,
         fix=Fix.DOC,
         reason="A reason.",
@@ -206,8 +206,8 @@ def tracking(
 
 
 def test_different_words_quoted_from_one_table_row_are_the_same_finding() -> None:
-    a = finding(6, quote="hourly, 09:00-21:00")
-    b = finding(6, quote="`0 9-21 * * *`")
+    a = finding(6, quote="hourly, 07:00-19:00")
+    b = finding(6, quote="`0 7-19 * * *`")
 
     assert same_finding(identity(a), identity(b))
 
@@ -244,7 +244,7 @@ def test_spacing_and_curly_quotes_in_a_line_do_not_change_the_finding() -> None:
 def test_editing_the_claims_own_line_makes_a_new_finding() -> None:
     edited = doc_text(
         OPERATIONS,
-        (*OPERATIONS_LINES[:5], "| hourly, 08:00-20:00 | Timeshift |", *OPERATIONS_LINES[6:]),
+        (*OPERATIONS_LINES[:5], "| hourly, 06:00-18:00 | rsnapshot |", *OPERATIONS_LINES[6:]),
     )
 
     assert not same_finding(identity(finding(6)), identity(finding(6), [edited]))
@@ -372,24 +372,22 @@ def test_the_same_text_in_another_doc_is_another_finding() -> None:
 
 def test_another_probe_is_another_finding() -> None:
     a = identity(finding(6))
-    b = identity(finding(6, evidence=ProbeQuote(probe="timers", quote="0 * * * * root timeshift")))
+    b = identity(finding(6, evidence=ProbeQuote(probe="timers", quote="0 * * * * root rsnapshot")))
 
     assert not same_finding(a, b)
     assert not covers(a, b)
 
 
 def test_omissions_under_one_heading_are_told_apart_by_their_evidence() -> None:
-    boot = finding(
+    daily = finding(
         3,
         kind=Kind.OMISSION,
-        evidence=ProbeQuote(probe="cron-d", quote="@reboot root sleep 10m && timeshift --create"),
+        evidence=ProbeQuote(probe="cron-d", quote="15 18 * * * root /usr/bin/rsnapshot"),
     )
-    boot_longer = finding(
+    daily_longer = finding(
         3,
         kind=Kind.OMISSION,
-        evidence=ProbeQuote(
-            probe="cron-d", quote="@reboot root sleep 10m && timeshift --create --scripted"
-        ),
+        evidence=ProbeQuote(probe="cron-d", quote="15 18 * * * root /usr/bin/rsnapshot daily"),
     )
     backup = finding(
         3,
@@ -397,14 +395,14 @@ def test_omissions_under_one_heading_are_told_apart_by_their_evidence() -> None:
         evidence=ProbeQuote(probe="cron-d", quote="0 3 * * * root restic backup /srv"),
     )
 
-    assert same_finding(identity(boot), identity(boot_longer))
-    assert not same_finding(identity(boot), identity(backup))
-    assert not covers(identity(boot), identity(backup))
+    assert same_finding(identity(daily), identity(daily_longer))
+    assert not same_finding(identity(daily), identity(backup))
+    assert not covers(identity(daily), identity(backup))
 
 
 def test_one_omission_kind_is_enough_to_compare_the_evidence() -> None:
     omission = finding(
-        3, kind=Kind.OMISSION, evidence=ProbeQuote(probe="cron-d", quote="@reboot root")
+        3, kind=Kind.OMISSION, evidence=ProbeQuote(probe="cron-d", quote="15 18 * * * root")
     )
     contradiction = finding(3, evidence=ProbeQuote(probe="cron-d", quote="0 3 * * * root"))
 
@@ -491,13 +489,13 @@ def test_changed_evidence_is_the_same_finding_but_no_longer_covered() -> None:
 
 def test_blank_lines_in_a_citation_are_ignored() -> None:
     assert identity(finding(6, end_line=7)).doc.lines == frozenset(
-        {"| hourly, 09:00-21:00 | Timeshift snapshot check | `0 9-21 * * *` |"}
+        {"| hourly, 07:00-19:00 | rsnapshot hourly snapshot | `0 7-19 * * *` |"}
     )
 
 
 def test_the_id_depends_on_the_identity_alone() -> None:
     a = finding(6, title="One title", quote="hourly")
-    same = finding(6, title="Another title", quote="`0 9-21 * * *`")
+    same = finding(6, title="Another title", quote="`0 7-19 * * *`")
     other = finding(5)
 
     assert finding_id(identity(a)) == finding_id(identity(same))
@@ -520,7 +518,7 @@ def test_a_finding_in_the_previous_run_adds_to_its_count() -> None:
 
 
 def test_findings_the_model_reorders_keep_their_own_past() -> None:
-    a = finding(8, evidence=TIMESHIFT)
+    a = finding(8, evidence=RSNAPSHOT)
     b = finding(8, evidence=RESTIC)
     before = previous(earlier(a, runs_open=2), earlier(b, runs_open=5))
 
@@ -531,7 +529,7 @@ def test_findings_the_model_reorders_keep_their_own_past() -> None:
 
 
 def test_an_identical_finding_is_paired_before_one_that_only_shares_its_line() -> None:
-    same = finding(8, evidence=TIMESHIFT)
+    same = finding(8, evidence=RSNAPSHOT)
     neighbour = finding(8, evidence=RESTIC)
 
     neighbour_item, same_item = tracking(
@@ -543,9 +541,9 @@ def test_an_identical_finding_is_paired_before_one_that_only_shares_its_line() -
 
 
 def test_an_identical_finding_is_paired_before_one_that_covers_more_lines() -> None:
-    same = finding(8, evidence=TIMESHIFT)
+    same = finding(8, evidence=RSNAPSHOT)
     before = previous(
-        earlier(finding(8, end_line=9, evidence=TIMESHIFT), runs_open=2),
+        earlier(finding(8, end_line=9, evidence=RSNAPSHOT), runs_open=2),
         earlier(same, runs_open=5),
     )
 
@@ -555,7 +553,7 @@ def test_an_identical_finding_is_paired_before_one_that_covers_more_lines() -> N
 
 
 def test_a_finding_that_only_shares_its_line_with_an_earlier_one_is_still_open() -> None:
-    before = previous(earlier(finding(8, evidence=TIMESHIFT), runs_open=2))
+    before = previous(earlier(finding(8, evidence=RSNAPSHOT), runs_open=2))
 
     (item,) = tracking(finding(8, evidence=RESTIC), before=before).findings
 
@@ -564,7 +562,7 @@ def test_a_finding_that_only_shares_its_line_with_an_earlier_one_is_still_open()
 
 def test_a_finding_on_the_same_output_line_is_paired_before_one_on_another() -> None:
     before = previous(
-        earlier(finding(8, evidence=TIMESHIFT), runs_open=2),
+        earlier(finding(8, evidence=RSNAPSHOT), runs_open=2),
         earlier(finding(8, evidence=RESTIC), runs_open=5),
     )
 
@@ -574,7 +572,7 @@ def test_a_finding_on_the_same_output_line_is_paired_before_one_on_another() -> 
 
 
 def test_a_new_finding_that_shares_a_line_with_an_open_one_is_new() -> None:
-    open_one = finding(8, evidence=TIMESHIFT)
+    open_one = finding(8, evidence=RSNAPSHOT)
 
     _, added = tracking(
         open_one, finding(8, evidence=RESTIC), before=previous(earlier(open_one, runs_open=3))
@@ -584,7 +582,7 @@ def test_a_new_finding_that_shares_a_line_with_an_open_one_is_new() -> None:
 
 
 def test_a_fixed_finding_that_shares_a_line_with_an_open_one_is_no_longer_reported() -> None:
-    open_one = finding(8, evidence=TIMESHIFT)
+    open_one = finding(8, evidence=RSNAPSHOT)
     fixed = finding(8, evidence=RESTIC)
 
     result = tracking(open_one, before=previous(earlier(open_one), earlier(fixed)))
@@ -593,7 +591,7 @@ def test_a_fixed_finding_that_shares_a_line_with_an_open_one_is_no_longer_report
 
 
 def test_earlier_findings_that_share_an_id_do_not_pass_it_on_twice() -> None:
-    a = finding(8, evidence=TIMESHIFT)
+    a = finding(8, evidence=RSNAPSHOT)
     b = finding(8, evidence=RESTIC)
     before = previous(replace(earlier(a), id="shared"), replace(earlier(b), id="shared"))
 
@@ -626,11 +624,11 @@ def test_two_findings_that_match_one_earlier_finding_do_not_share_its_id() -> No
 
 
 def test_findings_under_one_acknowledgement_share_its_id() -> None:
-    known = replace(acknowledgement(finding(8, evidence=TIMESHIFT)), id="in-the-file")
+    known = replace(acknowledgement(finding(8, evidence=RSNAPSHOT)), id="in-the-file")
 
     one, other = tracking(
-        finding(8, evidence=TIMESHIFT),
-        finding(8, end_line=9, evidence=TIMESHIFT),
+        finding(8, evidence=RSNAPSHOT),
+        finding(8, end_line=9, evidence=RSNAPSHOT),
         known=[known],
     ).findings
 
@@ -638,7 +636,7 @@ def test_findings_under_one_acknowledgement_share_its_id() -> None:
 
 
 def test_an_open_finding_does_not_take_the_id_of_an_acknowledged_one() -> None:
-    covered = finding(8, evidence=TIMESHIFT)
+    covered = finding(8, evidence=RSNAPSHOT)
     open_one = finding(8, evidence=RESTIC)
     known = replace(acknowledgement(covered), id="in-the-file")
     before = previous(
@@ -825,7 +823,7 @@ def test_an_acknowledgement_holds_however_the_model_quotes_the_same_line() -> No
 
 def test_an_acknowledgement_can_find_its_line_on_standard_error() -> None:
     known = acknowledgement(finding(6))
-    moved = replace(probe_result("cron-d"), stderr="0 * * * * root timeshift --check\n")
+    moved = replace(probe_result("cron-d"), stderr="0 * * * * root rsnapshot hourly\n")
 
     (item,) = tracking(finding(6), known=[known], results=[moved]).findings
 
@@ -859,11 +857,11 @@ def test_another_probe_printing_a_recorded_line_does_not_keep_an_acknowledgement
 
 def test_an_acknowledgement_is_not_kept_alive_by_another_probes_output() -> None:
     known = acknowledgement(finding(6))
-    other = probe_result("timers", stdout="0 * * * * root timeshift --check\n")
-    mine = probe_result("cron-d", stdout="0 * * * * root timeshift something else\n")
+    other = probe_result("timers", stdout="0 * * * * root rsnapshot hourly\n")
+    mine = probe_result("cron-d", stdout="0 * * * * root rsnapshot something else\n")
 
     (item,) = tracking(
-        finding(6, evidence=ProbeQuote(probe="cron-d", quote="0 * * * * root timeshift")),
+        finding(6, evidence=ProbeQuote(probe="cron-d", quote="0 * * * * root rsnapshot")),
         known=[known],
         results=[other, mine],
     ).findings
@@ -897,7 +895,9 @@ def test_an_acknowledgement_does_not_cover_another_claim_while_its_own_line_is_p
 
 def test_an_acknowledged_omission_does_not_cover_the_next_one_under_its_heading() -> None:
     known = acknowledgement(
-        finding(3, kind=Kind.OMISSION, evidence=ProbeQuote(probe="cron-d", quote="@reboot root"))
+        finding(
+            3, kind=Kind.OMISSION, evidence=ProbeQuote(probe="cron-d", quote="15 18 * * * root")
+        )
     )
     next_one = finding(
         3, kind=Kind.OMISSION, evidence=ProbeQuote(probe="cron-d", quote="0 3 * * * root")
@@ -911,7 +911,9 @@ def test_an_acknowledged_omission_does_not_cover_the_next_one_under_its_heading(
 
 def test_an_acknowledgement_for_another_omission_says_nothing() -> None:
     known = acknowledgement(
-        finding(3, kind=Kind.OMISSION, evidence=ProbeQuote(probe="cron-d", quote="@reboot root"))
+        finding(
+            3, kind=Kind.OMISSION, evidence=ProbeQuote(probe="cron-d", quote="15 18 * * * root")
+        )
     )
     found = finding(3, kind=Kind.OMISSION, evidence=ProbeQuote(probe="cron-d", quote="0 3 * * *"))
 
@@ -947,7 +949,7 @@ def test_an_acknowledgement_with_nothing_to_match_keeps_its_confidence() -> None
 
 
 def test_an_open_finding_on_another_output_line_is_not_filed_under_a_gone_acknowledgement() -> None:
-    known = acknowledgement(finding(8, evidence=TIMESHIFT))
+    known = acknowledgement(finding(8, evidence=RSNAPSHOT))
     other = finding(8, evidence=RESTIC)
 
     gone = tracking(known=[known], before=previous(earlier(other, runs_open=5))).no_longer_reported
@@ -959,7 +961,7 @@ def test_an_open_finding_on_another_output_line_is_not_filed_under_a_gone_acknow
 
 
 def test_every_gone_acknowledgement_on_one_doc_line_is_listed() -> None:
-    one = acknowledgement(finding(8, evidence=TIMESHIFT))
+    one = acknowledgement(finding(8, evidence=RSNAPSHOT))
     other = acknowledgement(finding(8, evidence=RESTIC))
 
     gone = tracking(known=[one, other]).no_longer_reported
@@ -1401,9 +1403,9 @@ def test_an_entry_is_readable_toml() -> None:
         "acknowledged = 2026-11-02\n"
         "until = 2026-12-01\n"
         'doc = "docs/operations.md"\n'
-        'lines = ["| hourly, 09:00-21:00 | Timeshift snapshot check | `0 9-21 * * *` |"]\n'
+        'lines = ["| hourly, 07:00-19:00 | rsnapshot hourly snapshot | `0 7-19 * * *` |"]\n'
         'probe = "cron-d"\n'
-        'evidence-lines = ["0 * * * * root timeshift --check"]\n'
+        'evidence-lines = ["0 * * * * root rsnapshot hourly"]\n'
     )
 
 
@@ -1531,7 +1533,7 @@ def test_a_reason_that_is_not_valid_text_writes_nothing(tmp_path: Path) -> None:
     assert not path.exists()
 
 
-FIXED_OUTPUT = OUTPUT.replace("0 * * * * root timeshift", "0 9-21 * * * root timeshift")
+FIXED_OUTPUT = OUTPUT.replace("0 * * * * root rsnapshot", "0 7-19 * * * root rsnapshot")
 FIXED_RESULTS = (probe_result("cron-d", stdout=FIXED_OUTPUT), probe_result("timers", stdout=OUTPUT))
 FAILED_RESULTS = (
     probe_result("cron-d", failure="timed out after 30s", stdout=FIXED_OUTPUT),
@@ -1540,7 +1542,7 @@ FAILED_RESULTS = (
 FIXED_DOCS = (
     doc_text(
         OPERATIONS,
-        [line.replace("hourly, 09:00-21:00", "every hour") for line in OPERATIONS_LINES],
+        [line.replace("hourly, 07:00-19:00", "every hour") for line in OPERATIONS_LINES],
     ),
     doc_text(APT, APT_LINES),
 )
@@ -1802,7 +1804,7 @@ def test_a_change_seen_in_a_gap_counts_even_if_another_run_could_not_read() -> N
 
 def test_a_finding_on_the_same_doc_line_with_other_output_is_new() -> None:
     before = remembered(finding(6), output=True)
-    other_value = finding(6, evidence=ProbeQuote(probe="cron-d", quote="0 9-21 * * * root"))
+    other_value = finding(6, evidence=ProbeQuote(probe="cron-d", quote="0 7-19 * * * root"))
 
     result = returning(before, other_value, results=FIXED_RESULTS)
 
@@ -1886,7 +1888,7 @@ def test_a_finding_whose_doc_line_now_reads_differently_did_not_come_back() -> N
 
 def test_a_returning_finding_keeps_its_id_whatever_the_model_quotes() -> None:
     before = remembered(finding(5, end_line=6))
-    requoted = finding(6, quote="hourly", evidence=ProbeQuote(probe="cron-d", quote="timeshift"))
+    requoted = finding(6, quote="hourly", evidence=ProbeQuote(probe="cron-d", quote="rsnapshot"))
     assert finding_id(identity(requoted)) != before.id
 
     (item,) = returning(before, requoted).findings

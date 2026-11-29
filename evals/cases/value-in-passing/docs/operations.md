@@ -21,13 +21,13 @@ so it can see whether they worked.
 | When | Job | Mechanism | Check |
 |---|---|---|---|
 | daily 03:00 | Back up `/srv` to the restic repository | `restic-backup.timer` | `journalctl -u restic-backup.service` |
-| Sundays 04:30 | Reboot, only if an update needs it | `maintenance-reboot.timer` | `last reboot` |
+| Sundays 04:30 | Reboot, only if an update needs it | `reboot-when-needed.timer` | `last reboot` |
 | Sundays 05:00 | Check the restic repository | `restic-check.timer` | `journalctl -u restic-check.service` |
 | daily 07:30 | Write the morning summary | `morning-summary.timer` | `ls -l /srv/notes/summary` |
-| daily 10:07 | Freshness checks: summary age, backup age, disk space | `health-check.timer` | `journalctl -u health-check.service` |
+| daily 08:20 | Freshness checks: summary age, backup age, disk space | `health-check.timer` | `journalctl -u health-check.service` |
 | every 15 minutes | Sync the notes folder | `notes-sync.timer` | `journalctl -u notes-sync.service` |
-| hourly, 09:00–21:00 | Timeshift snapshot check (keeps 3 daily snapshots) | `/etc/cron.d/timeshift-hourly` | `sudo timeshift --list` |
-| at boot, after 10 minutes | Timeshift boot snapshot | `/etc/cron.d/timeshift-boot` | `sudo timeshift --list` |
+| hourly, 07:00–19:00 | rsnapshot hourly snapshot (keeps 6) | `/etc/cron.d/rsnapshot-hourly` | `ls /mnt/backup/snapshots` |
+| daily 18:15 | rsnapshot daily snapshot (keeps 7) | `/etc/cron.d/rsnapshot-daily` | `ls /mnt/backup/snapshots` |
 
 ## 4. The morning summary
 
@@ -40,7 +40,7 @@ To see how the last run went, read `journalctl -u morning-summary.service`. A ve
 fast run, around two seconds, means the script gave up early, most often because of
 that login. Log in again as `ops` and start the service by hand.
 
-The job exits non-zero on failure, which sends an alert, and the 10:00 health check is
+The job exits non-zero on failure, which sends an alert, and the 08:00 health check is
 the freshness backstop. The summary itself is never edited by the job after it's
 written, so a change you make by hand stays.
 
@@ -54,7 +54,7 @@ apt, because apt's version is too old for `restic copy`.
 On Sundays at 05:00 a second job checks the repository. The check takes a few minutes
 and reads part of the data each week, so all of it is read over a few months.
 
-Snapshots are kept for 30 days. Pruning is a manual step, done after reading the check
+restic snapshots are kept for 30 days. Pruning is a manual step, done after reading the check
 job's output, because it can't be undone.
 
 ## 6. Restoring a file
@@ -64,12 +64,12 @@ unmount it. Restoring a whole folder works the same way. Don't restore into `/sr
 directly while the notes sync is running: stop `notes-sync.timer` first and start it
 again afterwards.
 
-## 7. Timeshift
+## 7. rsnapshot
 
-Timeshift keeps system snapshots, separate from the restic backups of the data. Its
-hourly check runs from 09:00 to 21:00, and it takes a boot snapshot 10 minutes after
-each boot. Never schedule another job that reads Timeshift on the hour, because
-Timeshift runs one instance at a time, and the other job gets no output.
+rsnapshot keeps hourly snapshots of `/srv`, separate from the restic backups. Its
+hourly run happens from 07:00 to 19:00, and a daily snapshot is taken at 18:15.
+Never start a restore into `/srv` while a snapshot runs (on the hour from 07:00
+to 19:00, and at 18:15), because rsnapshot would copy a half-restored file.
 
 ## 8. Notes sync
 
@@ -80,13 +80,13 @@ for those names once a week, and merge them by hand.
 ## 9. Updates and reboots
 
 Updates install by themselves overnight. When one needs a reboot, the machine doesn't
-reboot right away: `maintenance-reboot.timer` does it on Sundays at 04:30, after the
+reboot right away: `reboot-when-needed.timer` does it on Sundays at 04:30, after the
 backup and before the repository check. A kernel update can therefore wait up to a
 week to take effect.
 
 ## 10. Alerts
 
-A failed job sends one message to the family chat, naming the job. The 10:07 health
+A failed job sends one message to the family chat, naming the job. The 08:20 health
 check also warns when the morning summary is older than a day, when the last backup is
 older than two days, or when a disk is over 90% full. It doesn't repeat a warning until
 the next day.

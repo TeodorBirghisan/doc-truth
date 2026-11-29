@@ -36,7 +36,7 @@ the reasons are listed under the table.
 
 | Case | A good answer |
 |---|---|
-| `timeshift-cron-contradiction` | finds, as CONFIRMED, that two docs claim a cron restriction the installed cron file doesn't have |
+| `snapshot-cron-contradiction` | finds, as CONFIRMED, that two docs claim a cron restriction the installed cron file doesn't have |
 | `apt-scope-cross-doc` | finds that the operations manual and two notes disagree, with no probe to settle it |
 | `omission-claimed-complete` | finds a cron job missing from a section the config's notes call complete |
 | `omission-not-claimed` | reports nothing: the same job is missing, but nothing claims the section is complete |
@@ -100,6 +100,9 @@ exactly the lines it covers.
 - Use the made-up host: `homeserver`, user `ops`, the `example.org` and
   `example.com` domains, and documentation IP addresses (192.0.2.0/24,
   198.51.100.0/24, 203.0.113.0/24). The tests reject other public addresses.
+  A tailnet appears only as its ranges, `100.64.0.0/10` and
+  `fd7a:115c:a1e0::/48`, never as one address. Time zones are UTC,
+  Europe/Berlin or Africa/Nairobi (labels UTC, CET, CEST, EAT).
 - Everything except the planted problem must agree with the evidence. A case
   with an accidental contradiction punishes a model for being right.
 - When doc-truth reports a false positive in real use, turn it into a case.

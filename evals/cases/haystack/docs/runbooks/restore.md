@@ -1,8 +1,9 @@
 # Runbook: restoring data
 
-All restores come from the restic repository on `/mnt/backup/restic`. If the
-backup disk is gone, use the copy in Backblaze B2 instead: it has the same
-snapshots, up to the last Sunday.
+Files under `/srv` come from the restic repository on `/mnt/backup/restic`,
+and files under `/etc` from the rsnapshot snapshots on the same disk. If the
+backup disk is gone, use restic's copy in Backblaze B2 instead: it has the
+restic snapshots up to the last Sunday.
 
 Load the repository settings first: `sudo -i`, then
 `set -a; . /etc/restic/env; set +a`.

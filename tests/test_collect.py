@@ -238,14 +238,14 @@ def test_probes_inherit_the_environment_with_a_fixed_locale(
     monkeypatch.setenv("LC_ALL", "fr_FR.UTF-8")
     monkeypatch.setenv("LANGUAGE", "fr")
     monkeypatch.setenv("BASH_ENV", str(startup))
-    monkeypatch.setenv("TZ", "Europe/Bucharest")
+    monkeypatch.setenv("TZ", "Africa/Nairobi")
     monkeypatch.setenv("DOC_TRUTH_TEST", "kept")
     environment = probe_environment(os.environ)
     probe = make_probe('echo "$LC_ALL|${LANGUAGE-unset}|${BASH_ENV-unset}|$TZ|$DOC_TRUTH_TEST"')
 
     result = run_probe(probe, shell=find_shell(environment), cwd=tmp_path, environment=environment)
 
-    assert result.stdout == f"{LOCALE}|unset|unset|Europe/Bucharest|kept\n"
+    assert result.stdout == f"{LOCALE}|unset|unset|Africa/Nairobi|kept\n"
 
 
 def test_the_probe_environment_leaves_the_original_alone() -> None:

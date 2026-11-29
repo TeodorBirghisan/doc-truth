@@ -57,14 +57,12 @@ def test_a_finding_with_probe_evidence() -> None:
 
 
 def test_a_cross_doc_finding_quotes_another_doc_as_evidence() -> None:
-    evidence = {"file": "notes/apt.md", "line": 5, "end_line": 6, "quote": "noble-updates"}
+    evidence = {"file": "notes/apt.md", "line": 5, "end_line": 6, "quote": "docker-ce"}
 
     (finding,) = parse_findings(answer(kind="cross-doc-contradiction", evidence=evidence))
 
     assert finding.kind is Kind.CROSS_DOC_CONTRADICTION
-    assert finding.evidence == DocQuote(
-        file="notes/apt.md", line=5, end_line=6, quote="noble-updates"
-    )
+    assert finding.evidence == DocQuote(file="notes/apt.md", line=5, end_line=6, quote="docker-ce")
 
 
 def test_an_answer_without_findings_is_valid() -> None:

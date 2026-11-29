@@ -22,11 +22,12 @@ Jellyfin and Uptime Kuma are only reachable on the tailnet, through
 `tailscale serve`. Nothing about them needs to be public, and every public
 service is one more thing to keep patched.
 
-## 2026-08: Timeshift for the system disk
+## 2026-08: rsnapshot for config files
 
-restic covers `/srv`, but a broken update on `/` still meant a reinstall.
-Timeshift keeps 3 daily snapshots of `/` and a boot snapshot. Its hourly check
-only runs between 09:00 and 21:00, so it never overlaps the night jobs.
+restic covers only `/srv`, so a broken change in `/etc` meant redoing it by hand.
+rsnapshot keeps 6 hourly and 7 daily snapshots of `/etc`. Its hourly run was
+restricted to 07:00–19:00 on 2026-09-11, and the restriction has held since the
+Salt template fix on 2026-09-30, so it never overlaps the backup jobs at night.
 
 ## 2026-09: Offsite copy to Backblaze B2
 

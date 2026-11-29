@@ -15,9 +15,9 @@ Log in over SSH as `ops`. Password login and root login are disabled.
 | When | Job | Mechanism | Check |
 |---|---|---|---|
 | daily 03:00 | Back up `/srv` to the restic repository on `/mnt/backup` | `restic-backup.timer` | `systemctl list-timers restic-backup.timer` |
-| Sundays 04:30 | Reboot, only if an update needs it | `maintenance-reboot.timer` | `last reboot` |
+| Sundays 04:30 | Reboot, only if an update needs it | `reboot-when-needed.timer` | `last reboot` |
 | Sundays 05:00 | Check the restic repository | `restic-check.timer` | `journalctl -u restic-check.service` |
-| daily 20:45 | Install security updates (`noble-security` and ESM) with unattended-upgrades; other updates are installed by hand | `apt-daily-upgrade.timer`, moved to 20:45 by a drop-in | `less /var/log/unattended-upgrades/unattended-upgrades.log` |
+| daily 06:15 | Install security updates (`noble-security`) with unattended-upgrades; other updates are installed by hand | `apt-daily-upgrade.timer`, moved to 06:15 by a drop-in | `less /var/log/unattended-upgrades/unattended-upgrades.log` |
 
 ## 4. Restoring a file
 

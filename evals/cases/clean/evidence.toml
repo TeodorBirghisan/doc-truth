@@ -2,7 +2,7 @@
 probe = "custom-timers"
 exit-code = 0
 stdout = '''
-maintenance-reboot.timer    { OnCalendar=Sun *-*-* 04:30:00 ; next_elapse=Sun 2026-10-04 04:30:00 CEST }
+reboot-when-needed.timer    { OnCalendar=Sun *-*-* 04:30:00 ; next_elapse=Sun 2026-10-04 04:30:00 CEST }
 restic-backup.timer         { OnCalendar=*-*-* 03:00:00 ; next_elapse=Sun 2026-10-04 03:00:00 CEST }
 restic-check.timer          { OnCalendar=Sun *-*-* 05:00:00 ; next_elapse=Sun 2026-10-04 05:00:00 CEST }
 '''
@@ -11,10 +11,10 @@ restic-check.timer          { OnCalendar=Sun *-*-* 05:00:00 ; next_elapse=Sun 20
 probe = "cron-d"
 exit-code = 0
 stdout = '''
-== /etc/cron.d/timeshift-boot
-@reboot root sleep 10m && timeshift --create --scripted --tags B
-== /etc/cron.d/timeshift-hourly
-0 9-21 * * * root timeshift --check --scripted
+== /etc/cron.d/rsnapshot-daily
+15 18 * * * root /usr/bin/rsnapshot daily
+== /etc/cron.d/rsnapshot-hourly
+0 7-19 * * * root /usr/bin/rsnapshot hourly
 '''
 
 [[results]]

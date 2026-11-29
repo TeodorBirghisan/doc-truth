@@ -2,7 +2,7 @@
   "findings": [
     {
       "kind": "omission",
-      "title": "The Timeshift boot snapshot in /etc/cron.d has no row in section 3",
+      "title": "The rsnapshot daily snapshot in /etc/cron.d has no row in section 3",
       "doc": {
         "file": "docs/operations.md",
         "line": 13,
@@ -10,11 +10,11 @@
       },
       "evidence": {
         "probe": "cron-d",
-        "quote": "@reboot root sleep 10m && timeshift --create --scripted --tags B"
+        "quote": "15 18 * * * root /usr/bin/rsnapshot daily"
       },
       "confidence": "confirmed",
       "fix": "doc",
-      "reason": "Section 3 is meant to list every job in /etc/cron.d, and /etc/cron.d/timeshift-boot is missing from it."
+      "reason": "Section 3 is meant to list every job in /etc/cron.d, and /etc/cron.d/rsnapshot-daily is missing from it."
     }
   ]
 }

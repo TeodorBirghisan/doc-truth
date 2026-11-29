@@ -17,8 +17,9 @@ disk has failed.
 
 ## The backup disk (`/mnt/backup`)
 
-The offsite copy in Backblaze B2 holds the same snapshots, so nothing is lost
-while the backup disk is out.
+The offsite copy in Backblaze B2 holds restic's snapshots up to the last
+Sunday, so `/srv` can still be restored while the backup disk is out. The
+rsnapshot snapshots of `/etc` are only on this disk.
 
 1. Swap the disk and format it as ext4 with the label `backup`.
 2. Copy the repository back from B2 with `restic copy`.
@@ -26,5 +27,8 @@ while the backup disk is out.
 
 ## The system disk
 
-Reinstall Ubuntu 24.04, restore `/etc` from the latest snapshot, and follow
-`docs/runbooks/setup.md` from step 4.
+Reinstall Ubuntu 24.04 and follow `docs/runbooks/setup.md` up to step 7, which
+adds the data and backup disks to `/etc/fstab`, then mount both with
+`sudo mkdir -p /srv /mnt/backup && sudo mount -a`.
+Copy back the files you need from the latest rsnapshot snapshot of `/etc`, then
+continue from step 8.

@@ -60,8 +60,8 @@ DOCS = (
         "notes/apt.md",
         "# apt",
         "",
-        "Since 2026-08-24 it also installs",
-        "noble-updates.",
+        "Since 2026-08-19 it also installs",
+        "docker-ce.",
         "It doesn't reboot.",
     ),
     doc_text("notes/empty.md"),
@@ -306,14 +306,12 @@ def test_a_probe_quote_must_name_a_probe(probe: str, problem: str) -> None:
 
 
 def test_another_docs_quote_is_checked_and_narrowed_like_the_doc() -> None:
-    evidence = doc_quote("it also installs\nnoble-updates", 1, 5, file="notes/apt.md")
+    evidence = doc_quote("it also installs\ndocker-ce", 1, 5, file="notes/apt.md")
     item = finding(doc_quote(f"Updates are {LEFT}manual{RIGHT}", 5), evidence)
 
     result = kept(item)
 
-    assert result.evidence == doc_quote(
-        "it also installs\nnoble-updates", 3, 4, file="notes/apt.md"
-    )
+    assert result.evidence == doc_quote("it also installs\ndocker-ce", 3, 4, file="notes/apt.md")
     assert result.doc == item.doc
 
 

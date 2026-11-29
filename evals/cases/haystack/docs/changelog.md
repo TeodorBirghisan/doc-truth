@@ -2,16 +2,16 @@
 
 Newest first. Each line records a change on the day it was made.
 
-- 2026-10-01: Timeshift's hourly check fixed at the source, in Timeshift's own
-  settings. `/etc/cron.d/timeshift-hourly` now stays at `0 9-21 * * *`.
+- 2026-09-30: rsnapshot's hourly run fixed in the Salt template, so
+  `/etc/cron.d/rsnapshot-hourly` now stays at `0 7-19 * * *`.
 - 2026-09-27: Vaultwarden 1.34.1 to 1.34.3.
 - 2026-09-20: Immich v1.141.0 to v1.142.1.
-- 2026-09-19: Timeshift's hourly cron found back at `0 * * * *`. Timeshift
-  rewrites its own cron file on every check.
+- 2026-09-18: rsnapshot's hourly cron found back at `0 * * * *`. The
+  salt-ssh run from the workstation rewrote it from its template.
 - 2026-09-14: Tailscale 1.86.2 to 1.88.3.
 - 2026-09-13: First offsite copy to Backblaze B2; `restic-offsite.timer`
   enabled for Sundays at 06:00.
-- 2026-09-12: Timeshift's hourly check restricted to 09:00–21:00.
+- 2026-09-11: rsnapshot's hourly run restricted to 07:00–19:00.
 - 2026-09-06: Caddy 2.10.0 to 2.10.2.
 - 2026-09-05: Nextcloud 31.0.7 to 31.0.9.
 - 2026-08-30: SMART report moved from Sundays to Mondays at 08:00, so it
@@ -20,8 +20,8 @@ Newest first. Each line records a change on the day it was made.
   Nextcloud jobs alert on failure.
 - 2026-08-23: Docker Engine 28.3.3 to 28.4.0.
 - 2026-08-22: restic 0.18.0 to 0.18.1.
-- 2026-08-16: Timeshift installed for the system disk: 3 daily snapshots and a
-  boot snapshot.
+- 2026-08-15: rsnapshot installed for `/etc`, with cron files from Salt: 6 hourly
+  and 7 daily snapshots on the backup disk.
 - 2026-08-09: `restic-prune.timer` moved to Saturdays at 05:00, away from the
   Sunday check.
 - 2026-08-02: restic backup moved from 01:00 to 03:00, after the database
