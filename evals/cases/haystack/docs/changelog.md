@@ -2,12 +2,12 @@
 
 Newest first. Each line records a change on the day it was made.
 
-- 2026-09-30: rsnapshot's hourly run fixed with `dpkg-divert`, so upgrades
-  leave `/etc/cron.d/rsnapshot-hourly` at `0 7-19 * * *`.
+- 2026-09-30: rsnapshot's hourly run fixed in the Salt template, so
+  `/etc/cron.d/rsnapshot-hourly` now stays at `0 7-19 * * *`.
 - 2026-09-27: Vaultwarden 1.34.1 to 1.34.3.
 - 2026-09-20: Immich v1.141.0 to v1.142.1.
 - 2026-09-18: rsnapshot's hourly cron found back at `0 * * * *`. The
-  package's upgrade put back its own copy of the cron file.
+  salt-ssh run from the workstation rewrote it from its template.
 - 2026-09-14: Tailscale 1.86.2 to 1.88.3.
 - 2026-09-13: First offsite copy to Backblaze B2; `restic-offsite.timer`
   enabled for Sundays at 06:00.
@@ -20,8 +20,8 @@ Newest first. Each line records a change on the day it was made.
   Nextcloud jobs alert on failure.
 - 2026-08-23: Docker Engine 28.3.3 to 28.4.0.
 - 2026-08-22: restic 0.18.0 to 0.18.1.
-- 2026-08-15: rsnapshot installed for `/etc`: 6 hourly and 7 daily snapshots
-  on the backup disk.
+- 2026-08-15: rsnapshot installed for `/etc`, with cron files from Salt: 6 hourly
+  and 7 daily snapshots on the backup disk.
 - 2026-08-09: `restic-prune.timer` moved to Saturdays at 05:00, away from the
   Sunday check.
 - 2026-08-02: restic backup moved from 01:00 to 03:00, after the database

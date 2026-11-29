@@ -24,7 +24,7 @@ so it can see whether they worked.
 | Sundays 04:30 | Reboot, only if an update needs it | `reboot-when-needed.timer` | `last reboot` |
 | Sundays 05:00 | Check the restic repository | `restic-check.timer` | `journalctl -u restic-check.service` |
 | daily 07:30 | Write the morning summary | `morning-summary.timer` | `ls -l /srv/notes/summary` |
-| daily 08:05 | Freshness checks: summary age, backup age, disk space | `health-check.timer` | `journalctl -u health-check.service` |
+| daily 08:20 | Freshness checks: summary age, backup age, disk space | `health-check.timer` | `journalctl -u health-check.service` |
 | every 15 minutes | Sync the notes folder | `notes-sync.timer` | `journalctl -u notes-sync.service` |
 | hourly, 07:00–19:00 | rsnapshot hourly snapshot (keeps 6) | `/etc/cron.d/rsnapshot-hourly` | `ls /mnt/backup/snapshots` |
 | daily 18:15 | rsnapshot daily snapshot (keeps 7) | `/etc/cron.d/rsnapshot-daily` | `ls /mnt/backup/snapshots` |
@@ -68,8 +68,8 @@ again afterwards.
 
 rsnapshot keeps hourly snapshots of `/srv`, separate from the restic backups. Its
 hourly run happens from 07:00 to 19:00, and a daily snapshot is taken at 18:15.
-Never start a restore into `/srv` on the hour, because rsnapshot copies it at
-that moment, and the snapshot gets a half-restored file.
+Never start a restore into `/srv` while a snapshot runs (on the hour, and at
+18:15), because rsnapshot would copy a half-restored file.
 
 ## 8. Notes sync
 
@@ -86,7 +86,7 @@ week to take effect.
 
 ## 10. Alerts
 
-A failed job sends one message to the family chat, naming the job. The 08:05 health
+A failed job sends one message to the family chat, naming the job. The 08:20 health
 check also warns when the morning summary is older than a day, when the last backup is
 older than two days, or when a disk is over 90% full. It doesn't repeat a warning until
 the next day.

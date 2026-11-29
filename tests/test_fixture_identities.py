@@ -5,57 +5,95 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-FIXTURES = sorted(
+_SKIPPED_DIRS = {
+    ".git",
+    ".venv",
+    "dist",
+    "build",
+    "runs",
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+}
+_SKIPPED_DIRS |= {".mypy_cache"}
+_TEXT_SUFFIXES = {".md", ".toml", ".json", ".py", ".txt", ".yml", ".yaml", ""}
+SCANNED = sorted(
     path
-    for base in (ROOT / "evals" / "cases", ROOT / "tests" / "golden")
-    for path in base.rglob("*")
+    for path in ROOT.rglob("*")
     if path.is_file()
+    and path.suffix in _TEXT_SUFFIXES
+    and path.name not in {"uv.lock", "LICENSE"}
+    and not _SKIPPED_DIRS.intersection(path.relative_to(ROOT).parts)
+    and path != Path(__file__).resolve()
 )
-TESTS = sorted(path for path in (ROOT / "tests").glob("*.py") if path != Path(__file__).resolve())
-SCANNED = FIXTURES + TESTS
 
 HOSTS = {"homeserver"}
-USERS = {"ops", "root"}
+USERS = {"ops", "root", "admin"}
 TIME_ZONES = {"UTC", "Europe/Berlin", "Africa/Nairobi"}
 ZONE_LABELS = {"UTC", "CEST", "EAT"}
 TAILNET_RANGE = ipaddress.ip_network("100.64.0.0/10")
 
 _IPV4 = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(/\d{1,2})?(?![\d.])")
+_TAILNET_V6 = re.compile(r"fd7a:115c:a1e0[0-9a-f:]*(/\d{1,3})?", re.IGNORECASE)
 _IANA_ZONE = re.compile(
     r"\b(?:Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/[A-Z][A-Za-z_]+"
 )
-_HOME = re.compile(r"/home/([A-Za-z0-9_-]+)")
-_USER = re.compile(r"""\buser\s*=\s*["']([a-z_][a-z0-9_-]*)["']|running as user `([^`\n]+)`""")
-_HOST = re.compile(r"""\bhost\s*=\s*["']([^"'\s]+)["']|report for `([^`\n]+)`""")
-_ZONE = re.compile(r"""\btimezone\s*=\s*["']([^"']+)["']|time zone is (\S+) \(""")
+_HOME = re.compile(r"(?:/home|/Users)/([A-Za-z0-9_.-]+)")
+_NAME = r"([A-Za-z_][A-Za-z0-9_.-]*)"
+_USER = re.compile(
+    rf"""["']?\buser["']?\s*[:=]\s*["']{_NAME}["']|\b(?:User|USER)={_NAME}"""
+    rf"""|running as user `{_NAME}`"""
+)
+_HOST = re.compile(
+    rf"""["']?\bhost(?:name)?["']?\s*[:=]\s*["']{_NAME}["']|(?:report for|from host) `{_NAME}`"""
+)
+_ZONE = re.compile(
+    r"""["']?\btimezone["']?\s*[:=]\s*["']([^"'\n]+)["']|time zone is (\S+) \("""
+    r"""|\d\d:\d\d:\d\d ([A-Z]{3,5})\b""",
+)
 
 
 def _text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="ignore")
 
 
-def _values(pattern: re.Pattern[str], text: str) -> list[str]:
-    return [next(group for group in match.groups() if group) for match in pattern.finditer(text)]
+def _values(pattern: re.Pattern[str], text: str) -> set[str]:
+    return {next(group for group in match.groups() if group) for match in pattern.finditer(text)}
 
 
-@pytest.mark.parametrize("path", SCANNED, ids=lambda path: str(path.relative_to(ROOT)))
+def _id(path: Path) -> str:
+    return str(path.relative_to(ROOT))
+
+
+def test_the_scan_covers_the_fixtures_and_the_docs() -> None:
+    scanned = {_id(path) for path in SCANNED}
+    assert {
+        "README.md",
+        "tests/golden/evidence.md",
+        "evals/cases/haystack/evidence.toml",
+    } <= scanned
+
+
+@pytest.mark.parametrize("path", SCANNED, ids=_id)
 def test_a_tailnet_is_named_only_by_its_range(path: Path) -> None:
-    for address, prefix in _IPV4.findall(_text(path)):
-        ip = ipaddress.ip_address(address)
-        if ip in TAILNET_RANGE:
+    text = _text(path)
+    for address, prefix in _IPV4.findall(text):
+        if ipaddress.ip_address(address) in TAILNET_RANGE:
             assert (address, prefix) == ("100.64.0.0", "/10"), (path, address)
+    for match in _TAILNET_V6.finditer(text):
+        assert match.group(0).lower() == "fd7a:115c:a1e0::/48", path
 
 
-@pytest.mark.parametrize("path", SCANNED, ids=lambda path: str(path.relative_to(ROOT)))
+@pytest.mark.parametrize("path", SCANNED, ids=_id)
 def test_only_the_made_up_time_zones_are_used(path: Path) -> None:
     text = _text(path)
     assert set(_IANA_ZONE.findall(text)) <= TIME_ZONES, path
-    assert set(_values(_ZONE, text)) <= ZONE_LABELS | TIME_ZONES, path
+    assert _values(_ZONE, text) <= ZONE_LABELS | TIME_ZONES, path
 
 
-@pytest.mark.parametrize("path", SCANNED, ids=lambda path: str(path.relative_to(ROOT)))
+@pytest.mark.parametrize("path", SCANNED, ids=_id)
 def test_only_the_made_up_user_and_host_are_used(path: Path) -> None:
     text = _text(path)
     assert set(_HOME.findall(text)) <= USERS, path
-    assert set(_values(_USER, text)) <= USERS, path
-    assert set(_values(_HOST, text)) <= HOSTS, path
+    assert _values(_USER, text) <= USERS, path
+    assert _values(_HOST, text) <= HOSTS, path

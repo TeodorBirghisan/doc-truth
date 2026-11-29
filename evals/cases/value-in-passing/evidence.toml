@@ -2,7 +2,7 @@
 probe = "custom-timers"
 exit-code = 0
 stdout = '''
-health-check.timer          { OnCalendar=*-*-* 08:05:00 ; next_elapse=Sun 2026-10-04 08:05:00 CEST }
+health-check.timer          { OnCalendar=*-*-* 08:20:00 ; next_elapse=Sun 2026-10-04 08:20:00 CEST }
 reboot-when-needed.timer    { OnCalendar=Sun *-*-* 04:30:00 ; next_elapse=Sun 2026-10-04 04:30:00 CEST }
 morning-summary.timer       { OnCalendar=*-*-* 07:30:00 ; next_elapse=Sun 2026-10-04 07:30:00 CEST }
 notes-sync.timer            { OnCalendar=*:0/15 ; next_elapse=Sat 2026-10-03 10:30:00 CEST }

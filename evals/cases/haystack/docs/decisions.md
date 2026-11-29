@@ -24,7 +24,7 @@ service is one more thing to keep patched.
 
 ## 2026-08: rsnapshot for config files
 
-restic covers `/srv`, but getting one config file back from it was slow.
+restic covers only `/srv`, so a broken change in `/etc` meant redoing it by hand.
 rsnapshot keeps 6 hourly and 7 daily snapshots of `/etc`. Its hourly run
 only happens between 07:00 and 19:00, so it never overlaps the night jobs.
 
