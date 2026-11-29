@@ -91,6 +91,8 @@ on a systemd host, so it isn't listed.
 - **Proof it ran:** `restic-backup.service` writes the time of its last
   successful run to `/var/lib/restic-backup/last-success`.
 - **Password:** in `/etc/restic/env`, and on paper in the fire safe.
+- **Also:** rsnapshot keeps snapshots of `/etc` on `/mnt/backup`. They are not
+  copied offsite.
 
 Uptime Kuma alerts when `last-success` is more than 26 hours old.
 

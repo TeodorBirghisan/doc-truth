@@ -54,7 +54,7 @@ apt, because apt's version is too old for `restic copy`.
 On Sundays at 05:00 a second job checks the repository. The check takes a few minutes
 and reads part of the data each week, so all of it is read over a few months.
 
-Snapshots are kept for 30 days. Pruning is a manual step, done after reading the check
+restic snapshots are kept for 30 days. Pruning is a manual step, done after reading the check
 job's output, because it can't be undone.
 
 ## 6. Restoring a file
@@ -68,8 +68,8 @@ again afterwards.
 
 rsnapshot keeps hourly snapshots of `/srv`, separate from the restic backups. Its
 hourly run happens from 07:00 to 19:00, and a daily snapshot is taken at 18:15.
-Never start a restore into `/srv` while a snapshot runs (on the hour, and at
-18:15), because rsnapshot would copy a half-restored file.
+Never start a restore into `/srv` while a snapshot runs (on the hour from 07:00
+to 19:00, and at 18:15), because rsnapshot would copy a half-restored file.
 
 ## 8. Notes sync
 

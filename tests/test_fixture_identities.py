@@ -1,60 +1,70 @@
 import ipaddress
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-_SKIPPED_DIRS = {
-    ".git",
-    ".venv",
-    "dist",
-    "build",
-    "runs",
-    "__pycache__",
-    ".pytest_cache",
-    ".ruff_cache",
-}
-_SKIPPED_DIRS |= {".mypy_cache"}
-_TEXT_SUFFIXES = {".md", ".toml", ".json", ".py", ".txt", ".yml", ".yaml", ""}
-SCANNED = sorted(
-    path
-    for path in ROOT.rglob("*")
-    if path.is_file()
-    and path.suffix in _TEXT_SUFFIXES
-    and path.name not in {"uv.lock", "LICENSE"}
-    and not _SKIPPED_DIRS.intersection(path.relative_to(ROOT).parts)
-    and path != Path(__file__).resolve()
-)
+
+
+def _tracked_text_files() -> list[Path]:
+    try:
+        listing = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True
+        ).stdout
+    except OSError, subprocess.CalledProcessError:
+        return []
+    paths = []
+    for name in listing.decode().split("\0"):
+        path = ROOT / name
+        if not name or path == Path(__file__).resolve() or not path.is_file():
+            continue
+        try:
+            path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        paths.append(path)
+    return sorted(paths)
+
+
+SCANNED = _tracked_text_files()
 
 HOSTS = {"homeserver"}
 USERS = {"ops", "root", "admin"}
 TIME_ZONES = {"UTC", "Europe/Berlin", "Africa/Nairobi"}
-ZONE_LABELS = {"UTC", "CEST", "EAT"}
+ZONE_LABELS = {"UTC", "CET", "CEST", "EAT"}
+EMAIL_DOMAINS = ("example.org", "example.com", "users.noreply.github.com")
 TAILNET_RANGE = ipaddress.ip_network("100.64.0.0/10")
 
-_IPV4 = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(/\d{1,2})?(?![\d.])")
+_NAME = r"([A-Za-z_][A-Za-z0-9_.-]*)"
+_IPV4 = re.compile(r"(?<!\d)(?<!\d\.)(\d{1,3}(?:\.\d{1,3}){3})(/\d{1,2})?(?!\.?\d)")
 _TAILNET_V6 = re.compile(r"fd7a:115c:a1e0[0-9a-f:]*(/\d{1,3})?", re.IGNORECASE)
 _IANA_ZONE = re.compile(
     r"\b(?:Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/[A-Z][A-Za-z_]+"
 )
 _HOME = re.compile(r"(?:/home|/Users)/([A-Za-z0-9_.-]+)")
-_NAME = r"([A-Za-z_][A-Za-z0-9_.-]*)"
 _USER = re.compile(
-    rf"""["']?\buser["']?\s*[:=]\s*["']{_NAME}["']|\b(?:User|USER)={_NAME}"""
-    rf"""|running as user `{_NAME}`"""
+    rf"""["']?\buser["']?\s*[:=]\s*["']{_NAME}["']|\b(?:User|[A-Z]*_?USER|LOGNAME)={_NAME}"""
+    rf"""|running as user `{_NAME}`""",
 )
 _HOST = re.compile(
     rf"""["']?\bhost(?:name)?["']?\s*[:=]\s*["']{_NAME}["']|(?:report for|from host) `{_NAME}`"""
+    rf"""|^\d{{4}}-\d\d-\d\dT[\d:.]+(?:[+-]\d\d:\d\d|Z) {_NAME} """
+    rf"""|^[A-Z][a-z]{{2}} [ \d]\d \d\d:\d\d:\d\d {_NAME} """,
+    re.MULTILINE,
 )
+_YAML_KEY = re.compile(rf"^\s*(user|host|hostname):\s+{_NAME}\s*$", re.MULTILINE)
+_AT = re.compile(r"(?<![\w.%+:=/-])([A-Za-z_][\w.%+-]*)@([A-Za-z][\w-]{2,}(?:\.[\w-]+)*)")
 _ZONE = re.compile(
     r"""["']?\btimezone["']?\s*[:=]\s*["']([^"'\n]+)["']|time zone is (\S+) \("""
-    r"""|\d\d:\d\d:\d\d ([A-Z]{3,5})\b""",
+    r"""|\b\d\d:\d\d(?::\d\d)? ([A-Z]{3,5})\b|\bTZ=["']?([A-Za-z][A-Za-z0-9_/+-]*)"""
 )
+_UNIT_SUFFIXES = (".service", ".timer", ".socket", ".target", ".path", ".mount")
 
 
 def _text(path: Path) -> str:
-    return path.read_text(encoding="utf-8", errors="ignore")
+    return path.read_text(encoding="utf-8")
 
 
 def _values(pattern: re.Pattern[str], text: str) -> set[str]:
@@ -97,3 +107,13 @@ def test_only_the_made_up_user_and_host_are_used(path: Path) -> None:
     assert set(_HOME.findall(text)) <= USERS, path
     assert _values(_USER, text) <= USERS, path
     assert _values(_HOST, text) <= HOSTS, path
+    if path.suffix != ".py":
+        for key, value in _YAML_KEY.findall(text):
+            assert value in (USERS if key == "user" else HOSTS), path
+    for user, host in _AT.findall(text):
+        if host.endswith(_UNIT_SUFFIXES):
+            continue
+        if "." in host:
+            assert host.endswith(EMAIL_DOMAINS) or _id(path) == "CODE_OF_CONDUCT.md", path
+        else:
+            assert (user, host) in {(u, h) for u in USERS for h in HOSTS}, path

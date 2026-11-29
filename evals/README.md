@@ -100,8 +100,9 @@ exactly the lines it covers.
 - Use the made-up host: `homeserver`, user `ops`, the `example.org` and
   `example.com` domains, and documentation IP addresses (192.0.2.0/24,
   198.51.100.0/24, 203.0.113.0/24). The tests reject other public addresses.
-  A tailnet appears only as its range, `100.64.0.0/10`, never as one address.
-  Time zones are UTC, Europe/Berlin or Africa/Nairobi (labels UTC, CEST, EAT).
+  A tailnet appears only as its ranges, `100.64.0.0/10` and
+  `fd7a:115c:a1e0::/48`, never as one address. Time zones are UTC,
+  Europe/Berlin or Africa/Nairobi (labels UTC, CET, CEST, EAT).
 - Everything except the planted problem must agree with the evidence. A case
   with an accidental contradiction punishes a model for being right.
 - When doc-truth reports a false positive in real use, turn it into a case.

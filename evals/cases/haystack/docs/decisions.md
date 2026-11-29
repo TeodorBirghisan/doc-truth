@@ -26,7 +26,7 @@ service is one more thing to keep patched.
 
 restic covers only `/srv`, so a broken change in `/etc` meant redoing it by hand.
 rsnapshot keeps 6 hourly and 7 daily snapshots of `/etc`. Its hourly run
-only happens between 07:00 and 19:00, so it never overlaps the night jobs.
+only happens between 07:00 and 19:00, so it never overlaps the backup jobs at night.
 
 ## 2026-09: Offsite copy to Backblaze B2
 
