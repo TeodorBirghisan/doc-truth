@@ -123,7 +123,7 @@ def test_the_reference_answers_pass_through_the_real_model_call(
     )
     assert summary in out
     assert f"{count * 1203} input and {count * 50} output tokens, ${count * COST_USD:.4f}." in out
-    assert "timeshift-cron-contradiction  1/1        0      0        0       $0.0125  pass" in out
+    assert "snapshot-cron-contradiction  1/1        0      0        0       $0.0125  pass" in out
     (output,) = runs_dir.iterdir()
     assert f"Answers and prompts: {output}" in out
     assert sorted(path.name for path in output.iterdir()) == sorted(

@@ -41,9 +41,9 @@ def test_the_suite_has_the_agreed_cases() -> None:
         "omission-not-claimed",
         "other-host-path",
         "redacted-value",
+        "snapshot-cron-contradiction",
         "spelling-and-rounding",
         "stale-status",
-        "timeshift-cron-contradiction",
         "value-in-passing",
     ]
 

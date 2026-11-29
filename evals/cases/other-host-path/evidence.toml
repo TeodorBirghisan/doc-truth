@@ -2,8 +2,8 @@
 probe = "cited-paths"
 exit-code = 0
 stdout = '''
-MISSING /home/ops/projects/homelab-iac
-MISSING /home/ops/.config/sops/age/keys.txt
+MISSING /home/ops/projects/infra
+MISSING /home/ops/.config/git-crypt/infra.key
 OK      /etc/restic/env
 MISSING /etc/restic/excludes.txt
 '''

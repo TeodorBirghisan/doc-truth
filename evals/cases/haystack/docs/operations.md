@@ -66,15 +66,15 @@ Every job runs as a systemd timer from `/etc/systemd/system` or from a file in
 | daily 02:40 | Dump the Immich database to `/srv/dumps/immich.sql.gz` | `immich-db-dump.timer` | yes |
 | daily 03:00 | Back up `/srv` to the restic repository on `/mnt/backup` | `restic-backup.timer` | yes |
 | Sundays 03:30 | Remove unused Docker images | `docker-image-prune.timer` | no |
-| Sundays 04:30 | Reboot, only if an update needs it | `maintenance-reboot.timer` | no |
+| Sundays 04:30 | Reboot, only if an update needs it | `reboot-when-needed.timer` | no |
 | Sundays 05:00 | Check the restic repository | `restic-check.timer` | yes |
 | Saturdays 05:00 | Forget old snapshots and prune (7 daily, 4 weekly, 12 monthly) | `restic-prune.timer` | yes |
 | Sundays 06:00 | Copy the restic repository to Backblaze B2 | `restic-offsite.timer` | yes |
 | daily 07:00 | Import photos from the shared upload folder into Immich | `photo-import.timer` | yes |
 | every 5 minutes | Nextcloud background jobs (`cron.php`) | `nextcloud-cron.timer` | yes |
 | Mondays 08:00 | Mail a SMART report for all three disks | `smart-report.timer` | yes |
-| hourly, 09:00–21:00 | Timeshift snapshot check (3 daily snapshots kept) | `/etc/cron.d/timeshift-hourly` | no |
-| at boot, after 10 minutes | Timeshift boot snapshot | `/etc/cron.d/timeshift-boot` | no |
+| hourly, 07:00–19:00 | rsnapshot hourly snapshot (6 kept) | `/etc/cron.d/rsnapshot-hourly` | no |
+| daily 18:15 | rsnapshot daily snapshot (7 kept) | `/etc/cron.d/rsnapshot-daily` | no |
 
 `/etc/cron.d/e2scrub_all` also exists. It ships with e2fsprogs and does nothing
 on a systemd host, so it isn't listed.

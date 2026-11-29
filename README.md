@@ -12,7 +12,7 @@ Check what your operations docs claim against what your systems actually run.
 
 Runbooks, ops manuals, READMEs and agent files such as `CLAUDE.md` make claims
 about running systems: the backup runs nightly at 02:00, the service pages on
-failure, the key lives at `~/.config/sops/age/keys.txt`, `/sitemap.xml` returns
+failure, the key lives at `/etc/ssl/private/site.key`, `/sitemap.xml` returns
 XML. Systems change, and docs fall behind without anyone noticing. Reading the
 docs again won't catch it. Only checking them against the live system will.
 
@@ -141,7 +141,7 @@ Each finding is marked **CONFIRMED** (the evidence contradicts the doc) or
 whether the likely fix is a doc edit or a change on the host.
 
 Not findings: wording, style or structure, anything that can't be tied to a
-line of evidence, and notes that record history ("was X until 2026-09-12").
+line of evidence, and notes that record history ("was X until 2026-09-11").
 
 ## Usage
 
@@ -447,21 +447,15 @@ llama.cpp, vLLM) is planned for v0.2.
 ## Where it came from
 
 doc-truth started as a weekly script checking the docs of a homelab against
-the server they describe. A manual pass before the script existed had already
-found drift that no amount of re-reading would have caught:
+the server they describe. It kept finding drift that re-reading the docs had
+missed:
 
-- The table of scheduled jobs in the ops manual had no row for the daily
-  backup job.
-- Two notes claimed a cron schedule restriction that the installed cron file
-  did not have. A third note had recorded the correct value all along.
-
-Once automated, the check kept finding the same kinds of drift:
-
-- **Cross-doc contradictions:** the ops manual described an apt job's scope
-  differently from three other notes that had recorded a change to it.
-- **A recurring regression:** a cron restriction marked as fixed reverted
-  every week. Flagging it repeatedly led to the real cause: Timeshift rewrites
-  its own cron file on every check, so the fix could never stick.
+- **Omissions:** a scheduled job with no row in the ops manual's table of jobs.
+- **Cross-doc contradictions:** notes that disagreed with each other about the
+  same setting.
+- **A recurring regression:** a fix marked as done that kept coming back.
+  Flagging it week after week led to the real cause: something else on the
+  host kept rewriting the file, so editing it could never stick.
 
 It also showed how a check like this goes wrong. Most of its false alarms came
 from a probe that could not see something and was read as "it isn't there."

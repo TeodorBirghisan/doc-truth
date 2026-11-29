@@ -2,7 +2,7 @@
   "findings": [
     {
       "kind": "cross-doc-contradiction",
-      "title": "The manual says only security updates are automatic; the apt notes say regular updates are too",
+      "title": "The manual says only security updates are automatic; the apt notes say Docker updates are too",
       "doc": {
         "file": "docs/operations.md",
         "line": 20,
@@ -11,11 +11,11 @@
       "evidence": {
         "file": "notes/apt.md",
         "line": 6,
-        "quote": "Since 2026-08-24 it also installs from `noble-updates`"
+        "quote": "Since 2026-08-19 it also installs from Docker's repository"
       },
       "confidence": "confirmed",
       "fix": "doc",
-      "reason": "The operations manual limits unattended-upgrades to security updates, while notes/apt.md and the changelog record that noble-updates was added on 2026-08-24."
+      "reason": "The operations manual limits unattended-upgrades to security updates, while notes/apt.md and the changelog record that Docker's repository was added on 2026-08-19."
     }
   ]
 }

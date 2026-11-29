@@ -15,9 +15,9 @@ Log in over SSH as `ops`. Password login and root login are disabled.
 | When | Job | Mechanism | Check |
 |---|---|---|---|
 | daily 03:00 | Back up `/srv` to the restic repository on `/mnt/backup` | `restic-backup.timer` | `systemctl list-timers restic-backup.timer` |
-| Sundays 04:30 | Reboot, only if an update needs it | `maintenance-reboot.timer` | `last reboot` |
+| Sundays 04:30 | Reboot, only if an update needs it | `reboot-when-needed.timer` | `last reboot` |
 | Sundays 05:00 | Check the restic repository | `restic-check.timer` | `journalctl -u restic-check.service` |
-| hourly, 09:00–21:00 | Timeshift snapshot check (keeps 3 daily snapshots) | `/etc/cron.d/timeshift-hourly`, `0 9-21 * * *` | `cat /etc/cron.d/timeshift-hourly` |
+| hourly, 07:00–19:00 | rsnapshot hourly snapshot (keeps 6) | `/etc/cron.d/rsnapshot-hourly`, `0 7-19 * * *` | `cat /etc/cron.d/rsnapshot-hourly` |
 
 ## 4. Restoring a file
 

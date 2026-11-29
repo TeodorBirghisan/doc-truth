@@ -15,7 +15,7 @@ Log in over SSH as `ops`. Password login and root login are disabled.
 | When | Job | Mechanism | Check |
 |---|---|---|---|
 | daily 02:00 | Back up `/srv` to the restic repository on `/mnt/backup` | `restic-backup.timer` | `systemctl list-timers restic-backup.timer` |
-| Sundays 04:30 | Reboot, only if an update needs it | `maintenance-reboot.timer` | `last reboot` |
+| Sundays 04:30 | Reboot, only if an update needs it | `reboot-when-needed.timer` | `last reboot` |
 | Sundays 05:00 | Check the restic repository | `restic-check.timer` | `journalctl -u restic-check.service` |
 | every 15 minutes | Pull the docs repository (user `ops`) | `docs-sync.timer`, a user unit with `OnFailure=notify-failure@%n.service` | `systemctl --user list-timers` |
 

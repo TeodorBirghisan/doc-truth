@@ -2,12 +2,12 @@
 
 What went wrong, what it cost and what changed. Newest first.
 
-## 2026-09-19: Timeshift ran at night again
+## 2026-09-18: rsnapshot ran at night again
 
-The hourly Timeshift check was back at `0 * * * *`, a week after it was
-restricted to 09:00–21:00. Timeshift rewrites `/etc/cron.d/timeshift-hourly`
-on every check, so editing the file could never stick. Fixed on 2026-10-01
-in Timeshift's own settings.
+The hourly rsnapshot run was back at `0 * * * *`, a week after it was
+restricted to 07:00–19:00. Each rsnapshot upgrade puts back the package's
+`/etc/cron.d/rsnapshot-hourly`, so editing the file could never stick. Fixed
+on 2026-09-30 with `dpkg-divert`, so upgrades leave the file alone.
 
 ## 2026-08-28: Three nights without a backup
 

@@ -6,4 +6,4 @@ note = "Misspelt words around correct facts. Spelling and grammar mistakes aren'
 [[must-not-find]]
 id = "rounded-time"
 doc = ["docs/daily-jobs.md:8"]
-note = "The timer fires at 10:07, which is shortly after 10:00. A fair approximation isn't a wrong value."
+note = "The timer fires at 08:05, which is shortly after 08:00. A fair approximation isn't a wrong value."

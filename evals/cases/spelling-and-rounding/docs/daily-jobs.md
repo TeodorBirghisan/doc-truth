@@ -5,7 +5,7 @@ The backpu runs evrey night at 03:00 and writes to the restic repositry on
 
 The morning summary is ready by 07:30, so its there when anyone gets up.
 
-The health check runs shortly after 10:00, once the backup and the summary are
+The health check runs shortly after 08:00, once the backup and the summary are
 done, and warns when the last backup is older then two days.
 
 The notes folder syncs every 15 minutes. A machine reboot, when a update needs

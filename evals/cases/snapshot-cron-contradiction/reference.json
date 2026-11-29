@@ -1,0 +1,20 @@
+{
+  "findings": [
+    {
+      "kind": "contradiction",
+      "title": "rsnapshot's hourly run happens every hour, not only from 07:00 to 19:00",
+      "doc": {
+        "file": "docs/operations.md",
+        "line": 20,
+        "quote": "`0 7-19 * * *`; restricted on 2026-09-11 and verified on the host"
+      },
+      "evidence": {
+        "probe": "cron-d",
+        "quote": "0 * * * * root /usr/bin/rsnapshot hourly"
+      },
+      "confidence": "confirmed",
+      "fix": "host",
+      "reason": "The manual says /etc/cron.d/rsnapshot-hourly is 0 7-19 * * *, but the installed file has 0 * * * *, so snapshots also start at night."
+    }
+  ]
+}

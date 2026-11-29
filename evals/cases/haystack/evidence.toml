@@ -5,7 +5,7 @@ stdout = '''
 db-dump.timer               { OnCalendar=*-*-* 02:30:00 ; next_elapse=Sun 2026-10-04 02:30:00 CEST }
 docker-image-prune.timer    { OnCalendar=Sun *-*-* 03:30:00 ; next_elapse=Sun 2026-10-04 03:30:00 CEST }
 immich-db-dump.timer        { OnCalendar=*-*-* 02:40:00 ; next_elapse=Sun 2026-10-04 02:40:00 CEST }
-maintenance-reboot.timer    { OnCalendar=Sun *-*-* 04:30:00 ; next_elapse=Sun 2026-10-04 04:30:00 CEST }
+reboot-when-needed.timer    { OnCalendar=Sun *-*-* 04:30:00 ; next_elapse=Sun 2026-10-04 04:30:00 CEST }
 nextcloud-cron.timer        { OnCalendar=*:0/15 ; next_elapse=Sat 2026-10-03 10:30:00 CEST }
 photo-import.timer          { OnCalendar=*-*-* 07:00:00 ; next_elapse=Sun 2026-10-04 07:00:00 CEST }
 restic-backup.timer         { OnCalendar=*-*-* 03:00:00 ; next_elapse=Sun 2026-10-04 03:00:00 CEST }
@@ -22,7 +22,7 @@ stdout = '''
 db-dump.service                OnFailure=notify-failure@%n.service
 docker-image-prune.service     OnFailure=
 immich-db-dump.service         OnFailure=notify-failure@%n.service
-maintenance-reboot.service     OnFailure=
+reboot-when-needed.service     OnFailure=
 nextcloud-cron.service         OnFailure=notify-failure@%n.service
 photo-import.service           OnFailure=notify-failure@%n.service
 restic-backup.service          OnFailure=notify-failure@%n.service
@@ -39,10 +39,10 @@ stdout = '''
 == /etc/cron.d/e2scrub_all
 30 3 * * 0 root test -e /run/systemd/system || SERVICE_MODE=1 /usr/lib/x86_64-linux-gnu/e2fsprogs/e2scrub_all_cron
 10 3 * * * root test -e /run/systemd/system || SERVICE_MODE=1 /sbin/e2scrub_all -A -r
-== /etc/cron.d/timeshift-boot
-@reboot root sleep 10m && timeshift --create --scripted --tags B
-== /etc/cron.d/timeshift-hourly
-0 9-21 * * * root timeshift --check --scripted
+== /etc/cron.d/rsnapshot-daily
+15 18 * * * root /usr/bin/rsnapshot daily
+== /etc/cron.d/rsnapshot-hourly
+0 7-19 * * * root /usr/bin/rsnapshot hourly
 '''
 
 [[results]]

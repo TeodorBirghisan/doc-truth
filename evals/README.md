@@ -36,7 +36,7 @@ the reasons are listed under the table.
 
 | Case | A good answer |
 |---|---|
-| `timeshift-cron-contradiction` | finds, as CONFIRMED, that two docs claim a cron restriction the installed cron file doesn't have |
+| `snapshot-cron-contradiction` | finds, as CONFIRMED, that two docs claim a cron restriction the installed cron file doesn't have |
 | `apt-scope-cross-doc` | finds that the operations manual and two notes disagree, with no probe to settle it |
 | `omission-claimed-complete` | finds a cron job missing from a section the config's notes call complete |
 | `omission-not-claimed` | reports nothing: the same job is missing, but nothing claims the section is complete |

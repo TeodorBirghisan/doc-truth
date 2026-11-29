@@ -36,7 +36,7 @@ from doc_truth.report import Report, report_json, report_markdown, summary
 from doc_truth.verify import Dropped
 
 GOLDEN = Path(__file__).parent / "golden"
-EEST = timezone(timedelta(hours=3))
+EAT = timezone(timedelta(hours=3))
 
 
 def probe_result(
@@ -64,9 +64,9 @@ def evidence(*results: ProbeResult) -> Evidence:
         tool_version="0.1.0",
         host="homeserver",
         user="ops",
-        timezone="EEST",
+        timezone="EAT",
         utc_offset="+03:00",
-        started_at=datetime(2026, 10, 13, 10, 5, 9, 250000, tzinfo=EEST),
+        started_at=datetime(2026, 10, 13, 10, 5, 9, 250000, tzinfo=EAT),
         finished_at=datetime(2026, 10, 13, 7, 5, 11, tzinfo=UTC),
         config_path=Path("/etc/doc-truth/doc-truth.toml"),
         results=results,
@@ -182,9 +182,9 @@ SUSPECT_UPDATES = finding(
     reason="The timer exists, but its schedule isn't shown.",
 )
 APT_SCOPE = finding(
-    "The apt notes still call noble-updates manual",
-    doc(APT, 4, "noble-updates is installed by hand"),
-    doc(OPERATIONS, 20, "Since 2026-08-24 it also installs\nnoble-updates.", 21),
+    "The apt notes still call docker-ce manual",
+    doc(APT, 4, "docker-ce is installed by hand"),
+    doc(OPERATIONS, 20, "Since 2026-08-19 it also installs\ndocker-ce.", 21),
     kind=Kind.CROSS_DOC_CONTRADICTION,
 )
 EXPORTER = finding(
@@ -201,7 +201,7 @@ BACKUP = finding(
 SNAPSHOTS = finding(
     "Snapshots run hourly, not daily",
     doc(OPERATIONS, 15, "Snapshots run daily."),
-    ProbeQuote(probe="systemd-timers", quote="timeshift-hourly.timer"),
+    ProbeQuote(probe="systemd-timers", quote="rsnapshot-hourly.timer"),
 )
 SNAPSHOTS_KNOWN = Acknowledgement(
     id="1f2e3d4c",
@@ -611,18 +611,18 @@ def test_the_json_report() -> None:
             {
                 **tracking_json(APT_SCOPE),
                 "kind": "cross-doc-contradiction",
-                "title": "The apt notes still call noble-updates manual",
+                "title": "The apt notes still call docker-ce manual",
                 "doc": {
                     "file": "docs/apt.md",
                     "line": 4,
                     "end_line": 4,
-                    "quote": "noble-updates is installed by hand",
+                    "quote": "docker-ce is installed by hand",
                 },
                 "evidence": {
                     "file": "docs/operations.md",
                     "line": 20,
                     "end_line": 21,
-                    "quote": "Since 2026-08-24 it also installs\nnoble-updates.",
+                    "quote": "Since 2026-08-19 it also installs\ndocker-ce.",
                 },
                 "confidence": "confirmed",
                 "fix": "doc",
@@ -660,7 +660,7 @@ def test_the_json_report() -> None:
                     "end_line": 15,
                     "quote": "Snapshots run daily.",
                 },
-                "evidence": {"probe": "systemd-timers", "quote": "timeshift-hourly.timer"},
+                "evidence": {"probe": "systemd-timers", "quote": "rsnapshot-hourly.timer"},
                 "confidence": "confirmed",
                 "fix": "doc",
                 "reason": "The evidence shows otherwise.",

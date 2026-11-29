@@ -26,7 +26,7 @@ system disk, or to build a replacement machine.
 11. Copy the unit files from `/srv/compose/systemd/` to `/etc/systemd/system/`,
     then `sudo systemctl daemon-reload` and enable every timer listed in
     section 4 of the operations manual.
-12. Install Timeshift and apcupsd from apt, and copy their configuration from
+12. Install rsnapshot and apcupsd from apt, and copy their configuration from
     `/srv/compose/etc/`.
 13. Run every check command in the operations manual once, by hand.
 

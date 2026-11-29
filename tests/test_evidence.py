@@ -16,7 +16,7 @@ from doc_truth.evidence import (
 from doc_truth.redact import Redaction
 
 GOLDEN = Path(__file__).parent / "golden"
-EEST = timezone(timedelta(hours=3))
+EAT = timezone(timedelta(hours=3))
 
 
 def result(
@@ -61,9 +61,9 @@ def evidence(*results: ProbeResult) -> Evidence:
         tool_version="0.1.0",
         host="homeserver",
         user="ops",
-        timezone="EEST",
+        timezone="EAT",
         utc_offset="+03:00",
-        started_at=datetime(2026, 10, 4, 15, 4, 19, 512000, tzinfo=EEST),
+        started_at=datetime(2026, 10, 4, 15, 4, 19, 512000, tzinfo=EAT),
         finished_at=datetime(2026, 10, 4, 12, 4, 21, tzinfo=UTC),
         config_path=Path("/etc/doc-truth/doc-truth.toml"),
         results=results,
@@ -166,7 +166,7 @@ def test_the_json_has_every_detail_for_scripts() -> None:
         "doc_truth_version": "0.1.0",
         "host": "homeserver",
         "user": "ops",
-        "timezone": "EEST",
+        "timezone": "EAT",
         "utc_offset": "+03:00",
         "started_at": "2026-10-04T12:04:19Z",
         "finished_at": "2026-10-04T12:04:21Z",

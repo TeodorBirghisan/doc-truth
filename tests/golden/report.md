@@ -45,18 +45,18 @@ node_exporter, version 1.9.1 ```
 
 Why: ```json The doc pins 1.8.2; the binary reports 1.9.1.
 
-### The apt notes still call noble-updates manual
+### The apt notes still call docker-ce manual
 
-`144f278d` · New · Cross-doc contradiction · likely fix: edit the doc
+`bc63bb2f` · New · Cross-doc contradiction · likely fix: edit the doc
 
 `docs/apt.md:4` says:
 
-> noble-updates is installed by hand
+> docker-ce is installed by hand
 
 `docs/operations.md:20-21` says:
 
-> Since 2026-08-24 it also installs
-> noble-updates.
+> Since 2026-08-19 it also installs
+> docker-ce.
 
 Why: The evidence shows otherwise.
 
@@ -95,7 +95,7 @@ Reason: Hourly on purpose until the migration ends.
 Probe `systemd-timers` printed:
 
 ```text
-timeshift-hourly.timer
+rsnapshot-hourly.timer
 ```
 
 Why: The evidence shows otherwise.
